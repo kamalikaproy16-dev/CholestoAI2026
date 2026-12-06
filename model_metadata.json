@@ -1,0 +1,16 @@
+{
+    "model_name": "CholestoAI",
+    "architecture": "MobileNetV2",
+    "input_size": [
+        224,
+        224
+    ],
+    "number_of_classes": 3,
+    "classes": [
+        "Central Perforation",
+        "Cholesteatoma",
+        "Normal Tympanic Membrane"
+    ],
+    "preprocessing": "mobilenet_v2_preprocess_input",
+    "gradcam_backbone": "mobilenetv2_1.00_224"
+}
