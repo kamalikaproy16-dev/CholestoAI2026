@@ -439,48 +439,82 @@ elif page == "Image Analysis":
 elif page == "Model Performance":
 
     st.header("Model Performance Dashboard")
-    # Overall model accuracy
-total_correct = 19 + 8 + 10
-total_samples = 39
-overall_accuracy = (total_correct / total_samples) * 100
 
-st.subheader("Overall Model Accuracy")
-
-col1, col2, col3 = st.columns(3)
-
-col1.metric("Overall Accuracy", f"{overall_accuracy:.2f}%")
-col2.metric("Correct Predictions", f"{total_correct}")
-col3.metric("Total Test Images", f"{total_samples}")
-
-st.progress(overall_accuracy / 100)
-
-    if METRICS_PATH.exists():
-
-        metrics_df = pd.read_csv(METRICS_PATH)
-
-        st.subheader("Class-wise evaluation metrics")
-
-        st.dataframe(
-            metrics_df,
-            use_container_width=True
-        )
-
-    else:
-
-        st.info("Class-wise metrics file not found.")
+    # Load the confusion matrix first so overall accuracy is calculated
+    # from the actual evaluation results rather than hardcoded values.
+    cm_df = None
 
     if CM_PATH.exists():
+        try:
+            cm_df = pd.read_csv(CM_PATH, index_col=0)
+            cm_df = cm_df.apply(pd.to_numeric, errors="coerce").fillna(0)
 
-        cm_df = pd.read_csv(
-            CM_PATH,
-            index_col=0
+            if cm_df.empty or cm_df.shape[0] != cm_df.shape[1]:
+                st.warning(
+                    "The confusion matrix must be a non-empty square matrix. "
+                    "Overall accuracy could not be calculated."
+                )
+                cm_df = None
+
+        except Exception as error:
+            st.error(f"Could not read the confusion matrix: {error}")
+            cm_df = None
+
+    # Overall accuracy = sum of correct predictions / total test images.
+    if cm_df is not None:
+        total_correct = int(np.trace(cm_df.to_numpy()))
+        total_samples = int(cm_df.to_numpy().sum())
+
+        if total_samples > 0:
+            overall_accuracy = (total_correct / total_samples) * 100
+
+            st.subheader("Overall Model Accuracy")
+
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Overall Accuracy", f"{overall_accuracy:.2f}%")
+            col2.metric("Correct Predictions", f"{total_correct}")
+            col3.metric("Total Test Images", f"{total_samples}")
+
+            st.progress(min(max(overall_accuracy / 100, 0.0), 1.0))
+        else:
+            st.warning(
+                "The confusion matrix contains no test samples, "
+                "so accuracy cannot be calculated."
+            )
+    else:
+        st.info(
+            "Overall accuracy is unavailable because the confusion matrix "
+            "could not be loaded. Check that assets/confusion_matrix.csv "
+            "exists in the GitHub repository."
         )
+
+    # Class-wise metrics
+    if METRICS_PATH.exists():
+
+        try:
+            metrics_df = pd.read_csv(METRICS_PATH)
+
+            st.subheader("Class-wise evaluation metrics")
+            st.dataframe(
+                metrics_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        except Exception as error:
+            st.error(f"Could not read the class-wise metrics: {error}")
+
+    else:
+        st.info("Class-wise metrics file not found.")
+
+    # Confusion matrix visualization
+    if cm_df is not None:
 
         st.subheader("Confusion Matrix")
 
         fig, ax = plt.subplots(figsize=(8, 6))
 
-        image = ax.imshow(
+        matrix_image = ax.imshow(
             cm_df.values,
             cmap="Blues"
         )
@@ -500,24 +534,25 @@ st.progress(overall_accuracy / 100)
         ax.set_ylabel("Actual class")
         ax.set_title("Confusion Matrix")
 
+        # Write the count inside each cell.
         for i in range(cm_df.shape[0]):
             for j in range(cm_df.shape[1]):
                 ax.text(
-                    j, i,
-                    str(cm_df.iloc[i, j]),
+                    j,
+                    i,
+                    str(int(cm_df.iloc[i, j])),
                     ha="center",
                     va="center"
                 )
 
-        fig.colorbar(image, ax=ax)
+        fig.colorbar(matrix_image, ax=ax)
         fig.tight_layout()
 
         st.pyplot(fig)
         plt.close(fig)
 
     else:
-
-        st.info("Confusion matrix file not found.")
+        st.info("Confusion matrix visualization is unavailable.")
 
 
 # --------------------------------------------------
