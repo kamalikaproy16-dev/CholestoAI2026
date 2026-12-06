@@ -273,10 +273,7 @@ st.caption(
     "of otoscopic images."
 )
 
-st.warning(
-    "Research use only. This model is not clinically validated "
-    "and must not be used to diagnose, rule out, or guide treatment."
-)
+# The prominent research-use banner was removed from the page header.
 
 
 # --------------------------------------------------
