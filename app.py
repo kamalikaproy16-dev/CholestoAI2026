@@ -439,6 +439,20 @@ elif page == "Image Analysis":
 elif page == "Model Performance":
 
     st.header("Model Performance Dashboard")
+    # Overall model accuracy
+total_correct = 19 + 8 + 10
+total_samples = 39
+overall_accuracy = (total_correct / total_samples) * 100
+
+st.subheader("Overall Model Accuracy")
+
+col1, col2, col3 = st.columns(3)
+
+col1.metric("Overall Accuracy", f"{overall_accuracy:.2f}%")
+col2.metric("Correct Predictions", f"{total_correct}")
+col3.metric("Total Test Images", f"{total_samples}")
+
+st.progress(overall_accuracy / 100)
 
     if METRICS_PATH.exists():
 
